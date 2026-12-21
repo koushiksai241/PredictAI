@@ -1,0 +1,15 @@
+
+venv/
+__pycache__/
+*.pyc
+
+.env
+
+.pytest_cache/
+.mypy_cache/
+
+ml_training/data/raw/
+ml_training/artifacts/
+
+mlruns/
+.DS_Store
