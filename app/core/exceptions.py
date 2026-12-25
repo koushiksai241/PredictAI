@@ -1,3 +1,5 @@
+from typing import Any
+
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
@@ -15,10 +17,14 @@ class AppException(Exception):
         message: str,
         status_code: int = status.HTTP_500_INTERNAL_SERVER_ERROR,
         error_code: str = "internal_error",
+        details: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
     ) -> None:
         self.message = message
         self.status_code = status_code
         self.error_code = error_code
+        self.details = details
+        self.headers = headers
         super().__init__(message)
 
 
@@ -36,11 +42,69 @@ class NotFoundError(AppException):
 class ConflictError(AppException):
     """Raised when an operation conflicts with existing state."""
 
-    def __init__(self, message: str = "Resource conflict") -> None:
+    def __init__(
+        self,
+        message: str = "Resource conflict",
+        details: dict[str, Any] | None = None,
+    ) -> None:
         super().__init__(
             message=message,
             status_code=status.HTTP_409_CONFLICT,
             error_code="conflict",
+            details=details,
+        )
+
+
+class ValidationError(AppException):
+    """Raised when domain or dataset validation fails."""
+
+    def __init__(
+        self,
+        message: str = "Validation failed",
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(
+            message=message,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            error_code="validation_error",
+            details=details,
+        )
+
+
+class ModelUnavailableError(AppException):
+    """Raised when a trained model artifact is missing or invalid."""
+
+    def __init__(
+        self,
+        message: str = "Prediction model is currently unavailable.",
+    ) -> None:
+        super().__init__(
+            message=message,
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            error_code="model_unavailable",
+        )
+
+
+class UnauthorizedError(AppException):
+    """Raised when authentication credentials are missing, invalid, or expired."""
+
+    def __init__(self, message: str = "Could not validate credentials.") -> None:
+        super().__init__(
+            message=message,
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            error_code="unauthorized",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+
+class ForbiddenError(AppException):
+    """Raised when an authenticated user lacks required permissions."""
+
+    def __init__(self, message: str = "Insufficient permissions.") -> None:
+        super().__init__(
+            message=message,
+            status_code=status.HTTP_403_FORBIDDEN,
+            error_code="forbidden",
         )
 
 
@@ -58,12 +122,16 @@ class DatabaseError(AppException):
 async def app_exception_handler(_request: Request, exc: AppException) -> JSONResponse:
     """Handle domain-level AppException instances consistently."""
     logger.warning("Application error [%s]: %s", exc.error_code, exc.message)
+    content: dict[str, Any] = {
+        "detail": exc.message,
+        "error_code": exc.error_code,
+    }
+    if exc.details is not None:
+        content["details"] = exc.details
     return JSONResponse(
         status_code=exc.status_code,
-        content={
-            "detail": exc.message,
-            "error_code": exc.error_code,
-        },
+        content=content,
+        headers=exc.headers,
     )
 
 

@@ -16,3 +16,5 @@ mlflow
 python-multipart
 pytest
 httpx
+pyjwt
+pwdlib[argon2]

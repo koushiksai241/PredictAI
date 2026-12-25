@@ -7,10 +7,12 @@ from fastapi.testclient import TestClient
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.api.dependencies.auth import get_current_user
 from app.core.config import settings
 from app.core.exceptions import ConflictError
 from app.db.session import SessionLocal, engine, get_db
 from app.main import app
+from app.models.user import User
 from app.schemas.customer import CustomerCreate
 from app.services.customer_service import CustomerService
 
@@ -70,12 +72,24 @@ def api_client(db_session: Session) -> Generator[TestClient, None, None]:
     def _override_get_db() -> Generator[Session, None, None]:
         yield db_session
 
+    def _override_current_user() -> User:
+        return User(
+            id=1,
+            email="admin@test.local",
+            full_name="Test Admin",
+            hashed_password="x",
+            role="admin",
+            is_active=True,
+        )
+
     app.dependency_overrides[get_db] = _override_get_db
+    app.dependency_overrides[get_current_user] = _override_current_user
     try:
         with TestClient(app) as test_client:
             yield test_client
     finally:
         app.dependency_overrides.pop(get_db, None)
+        app.dependency_overrides.pop(get_current_user, None)
 
 
 def test_create_and_get_customer(api_client: TestClient) -> None:

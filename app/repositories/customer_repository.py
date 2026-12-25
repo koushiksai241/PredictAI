@@ -3,7 +3,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models.customer import Customer
+from app.models.customer import Customer, CustomerChurnLabel
 
 
 class CustomerRepository:
@@ -75,3 +75,23 @@ class CustomerRepository:
         """Delete a Customer record and flush the change."""
         self.db.delete(customer)
         self.db.flush()
+
+    def get_existing_external_ids(self, external_ids: list[str]) -> set[str]:
+        """Return the subset of external_customer_ids that already exist in DB."""
+        if not external_ids:
+            return set()
+        stmt = select(Customer.external_customer_id).where(
+            Customer.external_customer_id.in_(external_ids)
+        )
+        return set(self.db.scalars(stmt).all())
+
+    def bulk_create_with_labels(
+        self,
+        records: list[tuple[Customer, CustomerChurnLabel]],
+    ) -> int:
+        """Persist Customer and CustomerChurnLabel pairs in one flush (no commit)."""
+        for customer, churn_label in records:
+            customer.churn_label = churn_label
+            self.db.add(customer)
+        self.db.flush()
+        return len(records)

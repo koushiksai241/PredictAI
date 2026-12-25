@@ -1,7 +1,9 @@
 from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
+from app.api.dependencies.auth import require_roles
 from app.db.session import get_db
+from app.models.user import User
 from app.schemas.customer import (
     ContractType,
     CustomerCreate,
@@ -30,6 +32,7 @@ def get_customer_service(db: Session = Depends(get_db)) -> CustomerService:
 )
 def create_customer(
     payload: CustomerCreate,
+    _current_user: User = Depends(require_roles("admin", "analyst")),
     service: CustomerService = Depends(get_customer_service),
 ) -> CustomerResponse:
     """Create a new customer record."""
@@ -56,6 +59,7 @@ def list_customers(
         default=None,
         description="Filter by contract type",
     ),
+    _current_user: User = Depends(require_roles("admin", "analyst")),
     service: CustomerService = Depends(get_customer_service),
 ) -> CustomerListResponse:
     """List customers using offset/limit pagination."""
@@ -81,6 +85,7 @@ def list_customers(
 )
 def get_customer(
     customer_id: int,
+    _current_user: User = Depends(require_roles("admin", "analyst")),
     service: CustomerService = Depends(get_customer_service),
 ) -> CustomerResponse:
     """Retrieve a single customer by primary key ID."""
@@ -97,6 +102,7 @@ def get_customer(
 def update_customer(
     customer_id: int,
     payload: CustomerUpdate,
+    _current_user: User = Depends(require_roles("admin", "analyst")),
     service: CustomerService = Depends(get_customer_service),
 ) -> CustomerResponse:
     """Update an existing customer record."""
@@ -111,6 +117,7 @@ def update_customer(
 )
 def delete_customer(
     customer_id: int,
+    _current_user: User = Depends(require_roles("admin")),
     service: CustomerService = Depends(get_customer_service),
 ) -> Response:
     """Delete an existing customer record."""
