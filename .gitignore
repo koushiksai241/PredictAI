@@ -13,3 +13,17 @@ ml_training/artifacts/
 
 mlruns/
 .DS_Store
+
+# Frontend dependencies and build output
+frontend/node_modules/
+frontend/dist/
+
+# Raw datasets
+*.csv
+
+# Generated TypeScript build cache
+*.tsbuildinfo
+
+# Database backups
+*.sql
+*.dump

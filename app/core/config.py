@@ -1,8 +1,9 @@
 from pathlib import Path
 from typing import Annotated
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import URL
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 
@@ -17,7 +18,13 @@ class Settings(BaseSettings):
 
     API_V1_PREFIX: str = "/api/v1"
 
-    DATABASE_URL: str
+    DATABASE_URL: str | None = None
+    POSTGRES_USER: str | None = None
+    POSTGRES_PASSWORD: str | None = None
+    POSTGRES_HOST: str | None = None
+    POSTGRES_PORT: int = 5432
+    POSTGRES_DB: str | None = None
+
     DB_ECHO: bool = False
     DB_POOL_SIZE: int = 5
     DB_MAX_OVERFLOW: int = 10
@@ -49,6 +56,32 @@ class Settings(BaseSettings):
                 "JWT_SECRET_KEY must be a non-blank secret of at least 32 characters."
             )
         return cleaned
+
+    @model_validator(mode="after")
+    def build_database_url(self) -> "Settings":
+        """Build a URL-encoded DATABASE_URL from POSTGRES_* parts when not directly set."""
+        if self.DATABASE_URL and self.DATABASE_URL.strip():
+            return self
+
+        if (
+            self.POSTGRES_USER
+            and self.POSTGRES_PASSWORD is not None
+            and self.POSTGRES_HOST
+            and self.POSTGRES_DB
+        ):
+            self.DATABASE_URL = URL.create(
+                drivername="postgresql+psycopg",
+                username=self.POSTGRES_USER,
+                password=self.POSTGRES_PASSWORD,
+                host=self.POSTGRES_HOST,
+                port=self.POSTGRES_PORT,
+                database=self.POSTGRES_DB,
+            ).render_as_string(hide_password=False)
+            return self
+
+        raise ValueError(
+            "DATABASE_URL or POSTGRES_USER/POSTGRES_PASSWORD/POSTGRES_HOST/POSTGRES_DB must be configured."
+        )
 
     @property
     def max_upload_size_bytes(self) -> int:

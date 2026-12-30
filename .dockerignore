@@ -1,0 +1,31 @@
+# Virtual environments & caches
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets & local config
+.env
+.env.*
+!.env.example
+
+# Git & IDE
+.git/
+.gitignore
+.vscode/
+.idea/
+.DS_Store
+
+# Training outputs & raw datasets
+mlruns/
+ml_training/artifacts/*
+!ml_training/artifacts/.gitkeep
+ml_training/data/raw/
+
+# Frontend build/cache (rebuilt cleanly in Docker builder stage)
+frontend/node_modules/
+frontend/dist/
